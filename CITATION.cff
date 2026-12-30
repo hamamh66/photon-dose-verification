@@ -1,0 +1,11 @@
+cff-version: 1.2.0
+message: "Please cite the archived software and the original studies used."
+title: "Photon-dose verification and robust wavelength selection for photocatalysis"
+type: software
+authors:
+  - family-names: Hamam
+    given-names: Habib
+version: "4.0.0"
+doi: "10.5281/zenodo.25776266"
+license: MIT
+repository-code: "https://github.com/hamamh66/photon-dose-verification"

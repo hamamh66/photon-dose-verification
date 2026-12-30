@@ -1,0 +1,74 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Photon dose | Wavelength comparisons</title><style>
+*{box-sizing:border-box}body{font:16px/1.48 system-ui;margin:0;background:#f1f5f6;color:#15344d}main{max-width:1160px;margin:auto;padding:22px}h1{font:600 clamp(28px,5vw,42px) Georgia;margin:4px 0}h2{font-size:19px;margin:0 0 12px}section{background:white;border-radius:12px;padding:20px;margin:16px 0;border:1px solid #dae4e6}small,summary{color:#086b65;font-weight:650}button,select,input,textarea{font:inherit;color:inherit;border:1px solid #9bb3ba;background:white;border-radius:6px;padding:8px;max-width:100%}button{background:#116c66;color:white;cursor:pointer}button:disabled{opacity:.4}input{width:94px;display:block}label{font-size:14px}textarea{font:15px/1.65 monospace;width:100%;white-space:pre;overflow:auto;background:#f7fafb}p{margin:.55em 0}.line{display:flex;gap:12px;flex-wrap:wrap;align-items:center}#cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:10px}#cards div{background:#e8f5f1;padding:13px;border-radius:6px}b{display:block;font-size:23px}.scroll{overflow:auto}table{font:14px system-ui;border-collapse:collapse;text-align:right;width:100%;white-space:nowrap}td,th{padding:9px;border-bottom:1px solid #d6e1e4}th{background:#eff4f6}#status{font-weight:600;color:#a83c1b}summary{cursor:pointer}.plot{display:grid;grid-template-columns:75px 1fr 160px;gap:8px;margin:8px 0;font-size:13px}.track{position:relative;background:#eef3f5;border-radius:6px}.track span{background:#10796d;height:8px;position:absolute;top:6px;border-radius:5px;min-width:2px}footer{font-size:13px}</style>
+<main><small>PHOTOCATALYSIS &nbsp; / &nbsp; OFFLINE WORKSHEET</small><h1>Can one calibration fit every wavelength?</h1>
+<p>Compare incident photon counts with optical exposure, then check which wavelength gives the higher apparent yield.</p>
+<section><div class="line"><h2>1 &nbsp; Exposure records</h2><select aria-label="Published example" id="case"><option>Meng</option><option>T.Li</option><option>Ma</option><option>J.Li</option><option>Zhou</option><option>Arif</option><option>Xu</option></select><button id="reset">Restore example</button></div>
+<p id="source"></p><p>Enter one comma-separated row per run. Leave area blank for total power in mW. With area, enter irradiance in mW/cm². Leave missing counts or percentages blank.</p>
+<small>nm, mW/cm² or mW, cm², seconds, product µmol, photons, printed yield %</small>
+<textarea id="data" rows="7" spellcheck="false" aria-label="Exposure rows"></textarea>
+<div class="line"><label>Electron factor<input id="z" type="number" value="2" step="any"></label><label>Power ± %<input id="i" type="number" value="5"></label><label>Area ± %<input id="a" type="number" value="5"></label><label>Time ± %<input id="t" type="number" value="1"></label><label>Band ± nm<input id="w" type="number" value="2"></label><label>Count ± %<input id="n" type="number" value="0.5" step=".1"></label></div>
+<p>Independent row bounds. Set a shared contribution to zero for the relative test. The product amount is held fixed.</p></section>
+<section aria-live="polite"><h2>2 &nbsp; Shared scale for explicit counts</h2><p id="status"></p><div id="cards"></div><div id="bars"></div><p id="detail"></p></section>
+<section><div class="line"><h2>3 &nbsp; Reconstructed records</h2><button id="download">Export CSV</button></div><div id="table" class="scroll"></div><p id="order"></p>
+<details open><summary>How to read these results</summary><p>D is the exposure count. N is the listed photon count. The best scale multiplies N. A residual factor of 1 means exact proportionality. The bounded factor is the minimum extra widening of all intervals. Coverage counts the rows one scale can fit within bounds.</p><p>Y(D) and Y(N) use the same product amount. D/N(Y) uses a count inferred from the printed yield, excluded from the shared-scale test. Required power and area are separate alternatives. J/µmol measures incident energy only.</p><p>D = P(mW) × seconds × wavelength(nm) × 10⁻¹² / (hc). Yield (%) = 100 × electron factor × product(µmol) × 10⁻⁶ × Nₐ / photons. Rounded constants match the manuscript. This worksheet cannot establish the true irradiation or chemical mechanism.</p></details></section>
+<section><h2>4 &nbsp; Robust wavelength choice</h2><div class="line"><label>Independent product error ± %<input id="assay" type="number" value="0" step="any"></label><label>Added slope above minimum<input id="extra" type="number" value="0" step="any"></label></div><p id="decision"></p><small>Explicit counts only · fixed nominal wavelengths and equal delivery efficiencies</small><p>Regret compares the selected setting with the best setting under the same correction. The assay threshold holds the slope cap fixed. The energy proxy uses nominal bands. For electrical energy, check the delivery efficiency in the notebook.</p></section><footer>H. Hamam · Photon-dose verification · v4.0.0 · All calculations stay in this browser.</footer></main>
+<script>
+const examples={"Meng": "365,45,9.07,7200,3.521,5.417e+19,\n420,18,9.07,7200,2.254,2.546e+19,\n500,14,9.07,7200,2.781,2.248e+19,\n590,10,9.07,7200,2.711,1.927e+19,\n660,16,9.07,7200,2.722,2.346e+19,\n1200,10,9.07,7200,0.483,1.065e+19,", "T.Li": "365,8.6,,3600,9.23,5.68e+19,19.57\n420,13.1,,3600,5.68,9.96e+19,6.84\n475,18.4,,3600,2.82,1.58e+20,2.65\n550,20.3,,3600,0.8,2.02e+20,0.48\n650,16.5,,3600,0.17,1.94e+20,0.09", "Ma": "420,7.89,28.3,14400,1756,6.79e+21,31.14", "J.Li": "420,25.4,,3600,2.06,1.9472e+20,2.48\n450,25.4,,3600,1.21,,1.45\n500,25.4,,3600,0.56,,0.6\n600,25.4,,3600,0.45,,0.54\n700,25.4,,3600,0.27,,0.32", "Zhou": "380,19.1,19.625,21600,5064.2,1.55e+22,39.33\n420,19.1,19.625,21600,4262.8,1.71e+22,30.0", "Arif": "420,13.1,,3600,18.18,9.96e+19,22.0\n475,18.4,,3600,9.22,1.58e+20,7.9\n550,20.3,,3600,2.76,2.02e+20,1.6\n650,16.5,,3600,1.42,1.94e+20,0.9", "Xu": "420,13.1,,3600,2.26,9.96e+19,2.73\n475,18.4,,3600,1.13,1.58e+20,0.97\n550,20.3,,3600,0.54,2.02e+20,0.42\n650,16.5,,3600,0.38,1.94e+20,0.36"}, sources={'Zhou':'Hydrogen · 10.1039/D1NJ00608H · AQE examples','Arif':'Hydrogen · 10.1039/D1RA00781E · Table S1','Xu':'Hydrogen · 10.1039/D2TC00500J · Table S3','Meng':'Carbon dots · peroxide · Meng et al., SI §1.1 · 10.1016/j.apcatb.2026.127921','T.Li':'Oxide heterojunction · hydrogen · Table S2 · 10.1039/D0CE00738B','J.Li':'Modified carbon nitride · peroxide · Table S3 · 10.1039/D5TA05338B','Ma':'CdS and ZnO · hydrogen · p. S-2 · 10.1039/D0TA03933K'};
+const E=id=>document.getElementById(id), fmt=x=>x==null?'—':Number(x.toPrecision(5)).toString();
+function calculate(data,z,i,a,t,w,n){
+if(![i,a,t,n].every(x=>x>=0&&x<1)||!(w>=0&&z>0&&Number.isFinite(w+z)))throw Error('Use nonnegative uncertainties, percentages below 100 and a positive electron factor.');
+let rows=data.trim().split(/\n/).map((line,j)=>{
+let v=line.split(',').map(s=>s.trim()===''?null:Number(s)),[l,p,A,T,m,N,Y]=v;
+if(v.length!==7||v.some(x=>x!==null&&(!Number.isFinite(x)||x<=0))||!(l>w&&p&&T&&m&&(N||Y)))throw Error('Check row '+(j+1)+'. Use seven fields, positive values, a band below the wavelength, and a count or yield.');
+let P=p*(A||1),D=P*T*l*1e-12/(6.626e-34*3e8),B=100*z*m*1e-6*6.02e23,r=N?D/N:null;
+let bound=s=>r*(1+s*i)*(1+s*(A?a:0))*(1+s*t)*(1+s*w/l)/(1-s*n);
+let out=[l,P,D,r,B/D,N?B/N:null,Y,Y?D*Y/B:null,N?P/r:null,A&&N?A/r:null,P*T*.001/m,N?bound(-1):null,N?bound(1):null];
+if(out.some(x=>x!=null&&(!Number.isFinite(x)||x<=0)))throw Error('Input exceeds the numerical range.');
+return out});
+let direct=rows.filter(r=>r[3]),rs=direct.map(x=>x[3]),L=Math.max(...direct.map(x=>x[11])),U=Math.min(...direct.map(x=>x[12])),K=Math.max(0,...direct.map(x=>direct.filter(y=>y[11]<=x[11]&&y[12]>=x[11]).length));
+let lo=Math.min(...rs),hi=Math.max(...rs),flips=[];
+direct.forEach((x,j)=>direct.slice(j+1).forEach(y=>{if((x[4]-y[4])*(x[5]-y[5])<0)flips.push(x[0]+' / '+y[0]+' nm')}));
+return {rows,direct,L,U,K,g:Math.sqrt(lo*hi),F:Math.sqrt(hi/lo),Fbox:Math.max(1,Math.sqrt(L/U)),flips}
+}
+function decide(d,delta,extra){
+ if(d.length<2)return 'At least two explicit photon counts are needed.';
+ if(!Number.isFinite(delta+extra)||delta<0||delta>=1||extra<0)throw Error('Enter assay bounds below 100% and a nonnegative slope increment.');
+ let x=d.map(v=>Math.log(v[0])),lo=d.map(v=>Math.log(v[11])),hi=d.map(v=>Math.log(v[12]));
+ if(new Set(x).size!==d.length)return 'Choose distinct wavelengths for the slope test.';
+ let S=0;
+ for(let i=0;i<d.length;i++)for(let j=0;j<d.length;j++)if(i!=j)S=Math.max(S,(lo[i]-hi[j])/Math.abs(x[i]-x[j]));
+ let distance=(i,j)=>(S+extra)*Math.abs(x[i]-x[j]);
+ let A=x.map((v,i)=>Math.max(...lo.map((l,j)=>l-distance(i,j))));
+ let B=x.map((v,i)=>Math.min(...hi.map((h,j)=>h+distance(i,j))));
+ let msg='Minimum slope '+fmt(S)+' · tested slope '+fmt(S+extra)+'. ';
+ for(let a of [0,1]){
+ let costs=d.map(t=>1/t[5]/Math.pow(t[0],a));
+ let worst=costs.map((c,i)=>Math.max(...costs.map((q,j)=>i==j?0:c/q*Math.exp(Math.min(distance(i,j),B[i]-A[j])))));
+ let v=Math.min(...worst),k=worst.indexOf(v),r=v*(1+delta)/(1-delta);
+ msg+=(a?' Nominal-band energy':' Photons')+' per product — '+d[k][0]+' nm minimizes worst-case regret. Factor '+fmt(Math.max(1,r))+'. '+(r<=1+1e-11?'Guaranteed lowest cost including ties. ':'Ordering can change. ')+(v<1?'Assay threshold ±'+fmt(100*(1-v)/(1+v))+'%. ':'');
+ }
+ return msg;
+}
+
+const headers=['nm','mW','D','D/N','Y(D) %','Y(N) %','Printed %','D/N(Y)','Req. mW','Req. cm²','J/µmol','Lower','Upper'];let csv='';
+function render(){
+for(let key of ['decision','status','cards','bars','detail','table','order'])E(key).textContent='';
+E('download').disabled=true;
+try{
+let {rows,direct,L,U,K,g,F,Fbox,flips}=calculate(E('data').value,...['z','i','a','t','w','n'].map(k=>E(k).valueAsNumber/('zw'.includes(k)?1:100)));
+let m=direct.length;E('decision').textContent=decide(direct,E('assay').valueAsNumber/100,E('extra').valueAsNumber);
+E('status').textContent=m<2?'At least two explicit counts are needed to test a common scale.':L>U?'No common scale fits the bounds.':'Feasible scale from '+fmt(L)+' to '+fmt(U)+'.';
+if(m){
+E('cards').innerHTML=['Best scale','Residual factor','Bounded factor','Coverage'].map((v,j)=>'<div>'+v+'<b>'+[fmt(g),fmt(F),fmt(Fbox),K+' / '+m][j]+'</b></div>').join('');
+let low=Math.min(...direct.map(x=>Math.log(x[11]))),high=Math.max(...direct.map(x=>Math.log(x[12]))),pct=x=>4+92*(Math.log(x)-low)/(high-low||1);
+E('bars').innerHTML='<p>Admissible scales · logarithmic axis</p>'+direct.map(x=>'<div class="plot">'+x[0]+' nm<div class="track"><span style="left:'+pct(x[11])+'%;width:'+(pct(x[12])-pct(x[11]))+'%"></span></div>'+fmt(x[11])+' – '+fmt(x[12])+'</div>').join('');
+E('detail').textContent='Largest lower endpoint '+fmt(L)+' · Smallest upper endpoint '+fmt(U);}
+E('table').innerHTML='<table><tr>'+headers.map(x=>'<th>'+x+'</th>').join('')+'</tr>'+rows.map(x=>'<tr>'+x.map(y=>'<td>'+fmt(y)+'</td>').join('')+'</tr>').join('')+'</table>';
+E('order').textContent=m<2?'':flips.length?'Ranking reversals between Y(D) and Y(N) — '+flips.join(', '):'No strict ranking reversal among the explicit counts.';
+csv=[headers,...rows].map(x=>x.join(',')).join('\n');E('download').disabled=false
+}catch(e){E('status').textContent=e.message}}
+function loadExample(){E('assay').value=0;E('extra').value=0;let k=E('case').value;E('source').textContent=sources[k];E('data').value=examples[k];['z','i','a','t','w','n'].forEach((k,i)=>E(k).value=[2,5,5,1,2,.5][i]);render()}
+E('case').onchange=E('reset').onclick=loadExample;document.querySelectorAll('input,textarea').forEach(e=>e.oninput=()=>{E('source').textContent='Edited worksheet · check the assumptions below.';render()});
+E('download').onclick=()=>{let a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\uFEFF'+csv],{type:'text/csv'}));a.download='photon-audit.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};loadExample();
+</script></html>
